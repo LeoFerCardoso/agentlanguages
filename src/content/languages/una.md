@@ -57,11 +57,11 @@ history:
 
 ## The thesis.
 
-Una is a general-purpose language for formal verification of AI-generated code, aimed at software where a defect is expensive: services that hold personal data, credentials or money, and other critical systems. It is built on one bet: when agents write most of the code, the part a person can afford to read is the specification, so the specification has to be short, explicit and enforced. Every function's header carries its contract (`requires`, `ensures`), the authority it uses (`uses @console: Console[print]`), how it can fail (`fails`), and the confidentiality of its data (`secret`, `internal`, `public`). The compiler proves the body against that header with the Z3 SMT solver.
+Una is a general-purpose language for formal verification of AI-generated code, aimed at software where a defect is expensive: services that hold personal data, credentials or money, and other critical systems. Its premise is that when agents write most of the code, the part a person can afford to read is the specification, so the specification has to be short, explicit and enforced. Every function's header carries its contract (`requires`, `ensures`), the authority it uses (`uses @console: Console[print]`), how it can fail (`fails`), and the confidentiality of its data (`secret`, `internal`, `public`). The compiler proves the body against that header with the Z3 SMT solver.
 
 <p class="pullquote">Agents write the implementation. The compiler proves it conforms to the specification. People review the specification.</p>
 
-Two choices follow from the bet. First, there is no middle ground between proved and rejected: a refuted obligation is an error with a counterexample, and an obligation the solver returns `unknown` on is an error too, never a warning and never a deferred runtime check. Second, there is one way to write each thing. The syntax is indentation-based with a single canonical form, and the compiler rejects alternative spellings and foreign syntax, with the edit that fixes them, so an agent's output converges instead of drifting.
+Two choices follow from that premise. First, there is no middle ground between proved and rejected: a refuted obligation is an error with a counterexample, and an obligation the solver returns `unknown` on is an error too, never a warning and never a deferred runtime check. Second, there is one way to write each thing. The syntax is indentation-based with a single canonical form, and the compiler rejects alternative spellings and foreign syntax, with the edit that fixes them, so an agent's output converges instead of drifting.
 
 ## What it looks like.
 
@@ -112,7 +112,7 @@ Labels and authority are part of the same header. In the events example, an atte
     <span class="kw">if error fail</span> Unavailable(reason: <span class="str">"audit"</span>)
   status</pre>
   </div>
-  <p class="caption">The header is the whole story for a reviewer: which services the function may call and with which operations, how it fails, and that the phone is secret. Every failure is handled where it happens, with <code>if error</code> and <code>if none</code>.</p>
+  <p class="caption">A reviewer learns from the header which services the function may call and with which operations, how it fails, and that the phone is secret. Every failure is handled where it happens, with <code>if error</code> and <code>if none</code>.</p>
 </div>
 
 Capabilities are swapped for handlers in tests, so a test can state what the function did and did not do:
@@ -157,7 +157,7 @@ When a function uses authority its header does not declare, the diagnostic an ag
 
 - **Unknown is an error.** Z3 decides each obligation. A refutation comes back with a counterexample; `unknown` and a timeout are rejections. Nothing is deferred to a runtime check unless the source says so with `checked`, which stays visible.
 - **No ambient authority.** A function can use only the capabilities its header names, each narrowed to the operations it needs (`Files[read]`, not `Files`). Capabilities are second-class: they cannot be stored in a value or returned, so authority cannot leak out of the call that was granted it. A program's grants are declared once in its package manifest.
-- **Information-flow labels in the types.** `public`, `internal` and `secret`, with categories such as `secret[PII]`. Data never flows to a lower label (`U4001`), including through branches, failures and timing. The only way down is a named policy in a `trusted` module.
+- **Information-flow labels in the types.** `public`, `internal` and `secret`, with categories such as `secret[PII]`. The checker rejects a flow to a lower label (`U4001`), including one through a branch, a failure or the timing of `within` and `first of`. The project lists timing and resource side channels as outside its model. The only way down is a named policy in a `trusted` module.
 - **Explicit failure and ownership.** A function lists how it fails, every call handles failure where it happens, and ownership transfer is explicit in the source.
 - **Nothing foreign.** No foreign-function interface and no embedded C: programs and the toolchain contain no foreign code, and `trusted` marks every place the checker takes something on faith.
 - **One canonical form.** Non-canonical source is an error with the formatter's edit, and the compiler refuses alternative spellings instead of accepting them.
@@ -166,7 +166,7 @@ When a function uses authority its header does not declare, the diagnostic an ag
 
 Una is in beta, on the way to 1.0. The Rust reference compiler has the verifier, an interpreter and a native backend (`una build`), and each release ships with a validation record of the gates it passed. Releases currently ship for macOS on Apple silicon. New code is written in edition 0.5, a preview edition.
 
-Proof support grows release by release: invariants, bounded quantifiers and ghost lemmas are planned before 1.0. The documentation states separately what is proven, tested, trusted and assumed, so a reader knows exactly where each guarantee comes from.
+Proof support grows release by release: invariants, bounded quantifiers and ghost lemmas are planned before 1.0. The documentation states separately what is proven, tested, trusted and assumed, and `una report` lists the same for each build.
 
 ## Agent tooling.
 
